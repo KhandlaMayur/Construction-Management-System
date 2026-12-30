@@ -1,0 +1,717 @@
+import 'package:flutter/material.dart';
+
+enum FieldKind { text, number, phone, date, multiline, dropdown }
+
+class ModuleField {
+  const ModuleField(
+    this.label, {
+    this.kind = FieldKind.text,
+    this.options = const [],
+    this.required = true,
+    this.hint,
+  });
+
+  final String label;
+  final FieldKind kind;
+  final List<String> options;
+  final bool required;
+  final String? hint;
+}
+
+class FeatureModule {
+  const FeatureModule({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+    required this.intro,
+    required this.primaryAction,
+    required this.fields,
+    required this.fieldSpecs,
+    required this.records,
+    this.filterOptions = const ['All'],
+    this.previewRecords = const [],
+    this.secondaryAction = 'View history',
+  });
+
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+  final String intro;
+  final String primaryAction;
+  final String secondaryAction;
+  final List<String> fields;
+  final List<ModuleField> fieldSpecs;
+  final List<String> records;
+  final List<String> filterOptions;
+  final List<Map<String, dynamic>> previewRecords;
+  String get slug => title.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-');
+}
+
+const featureModules = <FeatureModule>[
+  FeatureModule(
+    title: 'Attendance',
+    subtitle: 'Labour & attendance',
+    icon: Icons.fact_check_rounded,
+    color: Color(0xFF4677E8),
+    intro: 'Mark daily attendance and review the workforce at your sites.',
+    primaryAction: 'Mark attendance',
+    fields: ['Worker name', 'Site', 'Date', 'Attendance status'],
+    fieldSpecs: [
+      ModuleField('Worker name', hint: 'e.g. Rajesh Kumar'),
+      ModuleField('Site', hint: 'e.g. Riverside Residency'),
+      ModuleField('Date', kind: FieldKind.date),
+      ModuleField(
+        'Attendance status',
+        kind: FieldKind.dropdown,
+        options: ['Present', 'Absent', 'Half Day'],
+      ),
+      ModuleField('Role', required: false, hint: 'e.g. Mason, Helper, Painter'),
+      ModuleField('Note', kind: FieldKind.multiline, required: false),
+    ],
+    records: ['Present workers', 'Absent workers', 'Attendance history'],
+    filterOptions: ['All', 'Present', 'Absent', 'Half Day'],
+    previewRecords: [
+      {
+        'title': 'Rajesh Kumar',
+        'subtitle': 'Mason · Riverside Residency · Today',
+        'status': 'Present',
+        'Worker name': 'Rajesh Kumar',
+        'Site': 'Riverside Residency',
+        'Attendance status': 'Present',
+        'Role': 'Mason',
+      },
+      {
+        'title': 'Suresh Yadav',
+        'subtitle': 'Helper · Riverside Residency · Today',
+        'status': 'Present',
+        'Worker name': 'Suresh Yadav',
+        'Site': 'Riverside Residency',
+        'Attendance status': 'Present',
+        'Role': 'Helper',
+      },
+      {
+        'title': 'Vikash Sharma',
+        'subtitle': 'Bar bender · Greenfield Villa · Today',
+        'status': 'Half Day',
+        'Worker name': 'Vikash Sharma',
+        'Site': 'Greenfield Villa',
+        'Attendance status': 'Half Day',
+        'Role': 'Bar bender',
+      },
+      {
+        'title': 'Mahesh Verma',
+        'subtitle': 'Painter · Central Market · Today',
+        'status': 'Absent',
+        'Worker name': 'Mahesh Verma',
+        'Site': 'Central Market Complex',
+        'Attendance status': 'Absent',
+        'Role': 'Painter',
+      },
+    ],
+  ),
+  FeatureModule(
+    title: 'Expenditure',
+    subtitle: 'Site expenses',
+    icon: Icons.account_balance_wallet_rounded,
+    color: Color(0xFF28A879),
+    intro: 'Record site-wise spending, categories and payment status.',
+    primaryAction: 'Add expense',
+    fields: ['Expense title', 'Amount', 'Category', 'Site', 'Payment method'],
+    fieldSpecs: [
+      ModuleField('Expense title', hint: 'e.g. Diesel for mixer'),
+      ModuleField('Amount', kind: FieldKind.number, hint: '₹'),
+      ModuleField(
+        'Category',
+        kind: FieldKind.dropdown,
+        options: [
+          'Material',
+          'Labour',
+          'Transport',
+          'Equipment',
+          'Utilities',
+          'Misc',
+        ],
+      ),
+      ModuleField('Site', hint: 'e.g. Riverside Residency'),
+      ModuleField('Date', kind: FieldKind.date),
+      ModuleField(
+        'Payment method',
+        kind: FieldKind.dropdown,
+        options: ['Cash', 'UPI', 'Bank Transfer', 'Credit'],
+      ),
+      ModuleField(
+        'Payment status',
+        kind: FieldKind.dropdown,
+        options: ['Paid', 'Pending'],
+      ),
+    ],
+    records: ['Recent expenses', 'Category breakdown', 'Payment tracking'],
+    filterOptions: ['All', 'Paid', 'Pending'],
+    previewRecords: [
+      {
+        'title': 'Mixer diesel & transport',
+        'subtitle': 'Transport · Riverside Residency · UPI',
+        'amount': '₹6,400',
+        'status': 'Paid',
+        'Category': 'Transport',
+        'Payment method': 'UPI',
+      },
+      {
+        'title': 'Shuttering oil drums',
+        'subtitle': 'Material · Greenfield Villa · Cash',
+        'amount': '₹4,200',
+        'status': 'Paid',
+        'Category': 'Material',
+        'Payment method': 'Cash',
+      },
+      {
+        'title': 'JCB site levelling',
+        'subtitle': 'Equipment · Central Market · Credit',
+        'amount': '₹14,500',
+        'status': 'Pending',
+        'Category': 'Equipment',
+        'Payment method': 'Credit',
+      },
+    ],
+  ),
+  FeatureModule(
+    title: 'Rent',
+    subtitle: 'Equipment rentals',
+    icon: Icons.construction_rounded,
+    color: Color(0xFFFF922B),
+    intro: 'Track rented plates, teka, aadi, lafara and other equipment.',
+    primaryAction: 'Add rental',
+    fields: ['Equipment', 'Quantity', 'Supplier', 'Return date', 'Daily rate'],
+    fieldSpecs: [
+      ModuleField(
+        'Equipment',
+        kind: FieldKind.dropdown,
+        options: [
+          'Centering Plates',
+          'Teka (Props)',
+          'Aadi (Beams)',
+          'Lafara (Channels)',
+          'Scaffolding Frames',
+          'Concrete Mixer',
+          'Vibrator Machine',
+          'Other',
+        ],
+      ),
+      ModuleField('Quantity', kind: FieldKind.number, hint: 'Pieces'),
+      ModuleField('Supplier', hint: 'e.g. Patel Shuttering House'),
+      ModuleField('Site', required: false, hint: 'e.g. Riverside Residency'),
+      ModuleField('Daily rate', kind: FieldKind.number, hint: '₹ per day'),
+      ModuleField('Return date', kind: FieldKind.date),
+      ModuleField(
+        'Status',
+        kind: FieldKind.dropdown,
+        options: ['Active', 'Due Soon', 'Returned'],
+      ),
+    ],
+    records: ['Active rentals', 'Upcoming returns', 'Rental history'],
+    filterOptions: ['All', 'Active', 'Due Soon', 'Returned'],
+    previewRecords: [
+      {
+        'title': 'Centering Plates (120 pcs)',
+        'subtitle': 'Patel Shuttering · Return tomorrow',
+        'amount': '₹1,800/day',
+        'status': 'Due Soon',
+        'Quantity': '120',
+        'Supplier': 'Patel Shuttering',
+      },
+      {
+        'title': 'Teka (Props) (85 pcs)',
+        'subtitle': 'Sharma Rentals · Riverside Residency',
+        'amount': '₹850/day',
+        'status': 'Active',
+        'Quantity': '85',
+        'Supplier': 'Sharma Rentals',
+      },
+      {
+        'title': 'Aadi & Lafara set (40 pcs)',
+        'subtitle': 'Patel Shuttering · Greenfield Villa',
+        'amount': '₹600/day',
+        'status': 'Active',
+        'Quantity': '40',
+        'Supplier': 'Patel Shuttering',
+      },
+    ],
+  ),
+  FeatureModule(
+    title: 'Inventory',
+    subtitle: 'Storage & stock',
+    icon: Icons.inventory_2_rounded,
+    color: Color(0xFF7B61C9),
+    intro: 'Manage godown stock, stock movements and low-stock alerts.',
+    primaryAction: 'Record stock movement',
+    fields: ['Material', 'Quantity', 'Movement type', 'Godown', 'Note'],
+    fieldSpecs: [
+      ModuleField('Material', hint: 'e.g. OPC Cement 53 Grade'),
+      ModuleField('Quantity', kind: FieldKind.number, hint: 'Bags / Kg / Tons'),
+      ModuleField('Unit', required: false, hint: 'Bags, Kg, Tons, Nos'),
+      ModuleField(
+        'Movement type',
+        kind: FieldKind.dropdown,
+        options: ['Stock In', 'Stock Out', 'Transfer'],
+      ),
+      ModuleField('Godown', hint: 'e.g. Main Store Godown'),
+      ModuleField(
+        'Stock status',
+        kind: FieldKind.dropdown,
+        options: ['Normal', 'Low Stock', 'Out of Stock'],
+      ),
+      ModuleField('Note', kind: FieldKind.multiline, required: false),
+    ],
+    records: ['Current stock', 'Recent movements', 'Low-stock items'],
+    filterOptions: ['All', 'Normal', 'Low Stock', 'Out of Stock'],
+    previewRecords: [
+      {
+        'title': 'OPC Cement (53 Grade)',
+        'subtitle': 'Main Store · 142 bags available',
+        'status': 'Normal',
+        'Quantity': '142 bags',
+      },
+      {
+        'title': 'TMT Steel Bars (12mm)',
+        'subtitle': 'Main Store · 18 kg remaining',
+        'status': 'Low Stock',
+        'Quantity': '18 kg',
+      },
+      {
+        'title': 'Red Clay Bricks',
+        'subtitle': 'Site Yard · 3,400 pcs available',
+        'status': 'Normal',
+        'Quantity': '3,400 pcs',
+      },
+    ],
+  ),
+  FeatureModule(
+    title: 'Purchase',
+    subtitle: 'Materials & suppliers',
+    icon: Icons.shopping_cart_rounded,
+    color: Color(0xFF13A7A0),
+    intro: 'Record material purchases with quantities, suppliers and prices.',
+    primaryAction: 'Add purchase',
+    fields: ['Material', 'Quantity', 'Supplier', 'Unit price', 'Site'],
+    fieldSpecs: [
+      ModuleField('Material', hint: 'e.g. River Sand'),
+      ModuleField('Quantity', kind: FieldKind.number),
+      ModuleField('Unit price', kind: FieldKind.number, hint: '₹'),
+      ModuleField('Total amount', kind: FieldKind.number, hint: '₹'),
+      ModuleField('Supplier', hint: 'e.g. Shree Balaji Traders'),
+      ModuleField('Site', hint: 'e.g. Riverside Residency'),
+      ModuleField('Date', kind: FieldKind.date),
+      ModuleField(
+        'Payment status',
+        kind: FieldKind.dropdown,
+        options: ['Paid', 'Pending', 'Partial'],
+      ),
+    ],
+    records: ['Recent purchases', 'Supplier orders', 'Purchase history'],
+    filterOptions: ['All', 'Paid', 'Pending', 'Partial'],
+    previewRecords: [
+      {
+        'title': 'UltraTech Cement (120 bags)',
+        'subtitle': 'Shree Balaji Traders · Riverside Residency',
+        'amount': '₹42,800',
+        'status': 'Paid',
+      },
+      {
+        'title': 'River Sand (2 dumpers)',
+        'subtitle': 'Kisan Building Material · Greenfield Villa',
+        'amount': '₹26,000',
+        'status': 'Pending',
+      },
+      {
+        'title': '20mm Aggregate (1 dumper)',
+        'subtitle': 'Highway Stone Crusher · Central Market',
+        'amount': '₹19,200',
+        'status': 'Partial',
+      },
+    ],
+  ),
+  FeatureModule(
+    title: 'Analysis',
+    subtitle: 'Business insights',
+    icon: Icons.query_stats_rounded,
+    color: Color(0xFFEA6A75),
+    intro: 'Compare attendance, expenses, rentals and site performance.',
+    primaryAction: 'Log report note',
+    fields: ['Report type', 'Date range', 'Site'],
+    fieldSpecs: [
+      ModuleField(
+        'Report type',
+        kind: FieldKind.dropdown,
+        options: [
+          'Weekly Summary',
+          'Monthly Expenses',
+          'Attendance Trend',
+          'Rental Cost',
+          'Site Comparison',
+        ],
+      ),
+      ModuleField(
+        'Date range',
+        kind: FieldKind.dropdown,
+        options: ['This Week', 'This Month', 'Last 3 Months', 'This Year'],
+      ),
+      ModuleField('Site', hint: 'All sites or specific site'),
+      ModuleField('Summary note', kind: FieldKind.multiline, required: false),
+    ],
+    records: ['Weekly overview', 'Monthly trends', 'Yearly summary'],
+    secondaryAction: 'Export summary',
+  ),
+  FeatureModule(
+    title: 'Suggestions',
+    subtitle: 'Material estimator',
+    icon: Icons.calculate_rounded,
+    color: Color(0xFF5878D1),
+    intro: 'Estimate cement, bricks, sand, steel and aggregate from dimensions.',
+    primaryAction: 'Save estimate',
+    fields: ['Length (m)', 'Width (m)', 'Height (m)', 'Structure type'],
+    fieldSpecs: [
+      ModuleField(
+        'Structure type',
+        kind: FieldKind.dropdown,
+        options: [
+          'RCC Slab / Beam (M20)',
+          'Foundation Concrete (M15)',
+          'Column / Heavy RCC (M25)',
+          'Brick Wall (9 inch)',
+          'Partition Wall (4.5 inch)',
+          'Cement Plaster (12 mm)',
+        ],
+      ),
+      ModuleField('Length (m)', kind: FieldKind.number),
+      ModuleField('Width (m)', kind: FieldKind.number),
+      ModuleField('Height (m)', kind: FieldKind.number),
+      ModuleField('Site', required: false, hint: 'Optional project site'),
+    ],
+    records: ['Cement estimate', 'Bricks estimate', 'Sand & aggregate'],
+  ),
+  FeatureModule(
+    title: 'Map',
+    subtitle: 'Site locations',
+    icon: Icons.map_rounded,
+    color: Color(0xFF339C77),
+    intro: 'View multiple construction site locations and coordinates.',
+    primaryAction: 'Add site pin',
+    fields: ['Site', 'Address or coordinates'],
+    fieldSpecs: [
+      ModuleField('Site', hint: 'e.g. Riverside Residency'),
+      ModuleField('Address', hint: 'Sector 21, Noida'),
+      ModuleField('Latitude', kind: FieldKind.number, required: false),
+      ModuleField('Longitude', kind: FieldKind.number, required: false),
+      ModuleField('Site contact', kind: FieldKind.phone, required: false),
+    ],
+    records: ['All project locations', 'Directions', 'Site contact details'],
+  ),
+  FeatureModule(
+    title: 'Vendor Details',
+    subtitle: 'Supplier directory',
+    icon: Icons.storefront_rounded,
+    color: Color(0xFFBF7A37),
+    intro:
+        'Keep supplier contacts, material prices and order history together.',
+    primaryAction: 'Add vendor',
+    fields: ['Vendor name', 'Mobile number', 'Materials', 'Address'],
+    fieldSpecs: [
+      ModuleField('Vendor name', hint: 'e.g. Shree Balaji Traders'),
+      ModuleField('Mobile number', kind: FieldKind.phone),
+      ModuleField('Materials', hint: 'Cement, TMT Steel, Binding wire'),
+      ModuleField('Rate summary', required: false, hint: 'e.g. Cement ₹355/bag'),
+      ModuleField('Address', kind: FieldKind.multiline, required: false),
+    ],
+    records: ['Saved vendors', 'Price list', 'Purchase history'],
+    previewRecords: [
+      {
+        'title': 'Shree Balaji Traders',
+        'subtitle': 'Cement & TMT Steel · +91 98250 11223',
+        'status': 'Verified',
+        'Rate summary': 'Cement ₹355/bag · Steel ₹62/kg',
+      },
+      {
+        'title': 'Kisan Building Material',
+        'subtitle': 'Sand & Aggregate · +91 98791 44556',
+        'status': 'Verified',
+        'Rate summary': 'Sand ₹13,000/dumper',
+      },
+      {
+        'title': 'Patel Shuttering House',
+        'subtitle': 'Plates, Teka, Aadi · +91 99254 88770',
+        'status': 'Verified',
+        'Rate summary': 'Plate ₹15/day · Teka ₹10/day',
+      },
+    ],
+  ),
+  FeatureModule(
+    title: 'Association',
+    subtitle: 'Contractor network',
+    icon: Icons.handshake_rounded,
+    color: Color(0xFF368CA7),
+    intro: 'Coordinate with contractors, shared rentals and transactions.',
+    primaryAction: 'Add association',
+    fields: ['Contractor name', 'Mobile number', 'Shared item', 'Notes'],
+    fieldSpecs: [
+      ModuleField('Contractor name', hint: 'e.g. Ramesh Patel'),
+      ModuleField('Mobile number', kind: FieldKind.phone),
+      ModuleField('Shared item', hint: 'e.g. 40 Centering Plates'),
+      ModuleField('Amount', kind: FieldKind.number, required: false),
+      ModuleField(
+        'Status',
+        kind: FieldKind.dropdown,
+        options: ['Active', 'Settled', 'Pending'],
+      ),
+      ModuleField('Notes', kind: FieldKind.multiline, required: false),
+    ],
+    records: ['Associated contractors', 'Shared rentals', 'Transactions'],
+    filterOptions: ['All', 'Active', 'Pending', 'Settled'],
+    previewRecords: [
+      {
+        'title': 'Ramesh Patel (RCC)',
+        'subtitle': 'Shared 40 Centering Plates · +91 98240 22310',
+        'amount': '₹6,000',
+        'status': 'Active',
+      },
+      {
+        'title': 'Dinesh Constructions',
+        'subtitle': 'Shared Vibrator Machine · +91 98980 55412',
+        'amount': '₹2,500',
+        'status': 'Settled',
+      },
+    ],
+  ),
+  FeatureModule(
+    title: 'Sites & Projects',
+    subtitle: 'Project management',
+    icon: Icons.domain_rounded,
+    color: Color(0xFF365E9D),
+    intro: 'Create project sites and follow budgets, deadlines and progress.',
+    primaryAction: 'Create site',
+    fields: ['Project name', 'Location', 'Budget', 'Deadline', 'Client'],
+    fieldSpecs: [
+      ModuleField('Project name', hint: 'e.g. Riverside Residency'),
+      ModuleField('Location', hint: 'e.g. Sector 21, Noida'),
+      ModuleField('Budget', kind: FieldKind.number, hint: '₹'),
+      ModuleField('Deadline', kind: FieldKind.date),
+      ModuleField('Client', hint: 'Client or company name'),
+      ModuleField('Progress (%)', kind: FieldKind.number, required: false),
+      ModuleField(
+        'Status',
+        kind: FieldKind.dropdown,
+        options: ['In Progress', 'Planning', 'Completed', 'On Hold'],
+      ),
+    ],
+    records: ['Active projects', 'Project progress', 'Completed sites'],
+    filterOptions: ['All', 'In Progress', 'Planning', 'Completed'],
+    previewRecords: [
+      {
+        'title': 'Riverside Residency',
+        'subtitle': 'Sector 21, Noida · 68% complete',
+        'amount': '₹45,00,000',
+        'status': 'In Progress',
+      },
+      {
+        'title': 'Greenfield Villa',
+        'subtitle': 'Greater Noida · 42% complete',
+        'amount': '₹28,50,000',
+        'status': 'In Progress',
+      },
+      {
+        'title': 'Central Market Complex',
+        'subtitle': 'Ghaziabad · 85% complete',
+        'amount': '₹72,00,000',
+        'status': 'In Progress',
+      },
+    ],
+  ),
+  FeatureModule(
+    title: 'Labour Payments',
+    subtitle: 'Wages & udhar',
+    icon: Icons.payments_rounded,
+    color: Color(0xFF278D69),
+    intro: 'Manage worker wages, advances, outstanding balances and payments.',
+    primaryAction: 'Record payment',
+    fields: [
+      'Worker name',
+      'Amount',
+      'Payment type',
+      'Payment status',
+      'Date',
+      'Note',
+    ],
+    fieldSpecs: [
+      ModuleField('Worker name', hint: 'e.g. Rajesh Kumar'),
+      ModuleField('Amount', kind: FieldKind.number, hint: '₹'),
+      ModuleField(
+        'Payment type',
+        kind: FieldKind.dropdown,
+        options: ['Daily Wage', 'Advance (Udhar)', 'Settlement', 'Bonus'],
+      ),
+      ModuleField(
+        'Payment status',
+        kind: FieldKind.dropdown,
+        options: ['Paid', 'Pending', 'Partial'],
+      ),
+      ModuleField('Date', kind: FieldKind.date),
+      ModuleField('Note', kind: FieldKind.multiline, required: false),
+    ],
+    records: ['Wages due', 'Outstanding advances', 'Payment history'],
+    filterOptions: ['All', 'Pending', 'Paid', 'Partial'],
+    previewRecords: [
+      {
+        'title': 'Rajesh Kumar — Weekly wage',
+        'subtitle': 'Daily Wage · Riverside Residency',
+        'amount': '₹5,600',
+        'status': 'Paid',
+      },
+      {
+        'title': 'Suresh Yadav — Advance',
+        'subtitle': 'Advance (Udhar) · Due deduction',
+        'amount': '₹3,000',
+        'status': 'Pending',
+      },
+      {
+        'title': 'Plaster team settlement',
+        'subtitle': 'Settlement · Greenfield Villa',
+        'amount': '₹18,500',
+        'status': 'Pending',
+      },
+    ],
+  ),
+  FeatureModule(
+    title: 'Estimates & Billing',
+    subtitle: 'Quotes & invoices',
+    icon: Icons.request_quote_rounded,
+    color: Color(0xFF6754B8),
+    intro: 'Prepare material estimates, quotations, invoices and client bills.',
+    primaryAction: 'Create document',
+    fields: ['Document type', 'Client name', 'Line item', 'Quantity', 'Rate'],
+    fieldSpecs: [
+      ModuleField(
+        'Document type',
+        kind: FieldKind.dropdown,
+        options: ['Estimate', 'Quotation', 'Invoice', 'Final Bill'],
+      ),
+      ModuleField('Client name', hint: 'e.g. Mehta Developers'),
+      ModuleField('Site', required: false, hint: 'e.g. Riverside Residency'),
+      ModuleField('Line item', hint: 'e.g. RCC Slab Casting'),
+      ModuleField('Quantity', kind: FieldKind.number),
+      ModuleField('Rate', kind: FieldKind.number, hint: '₹ per unit'),
+      ModuleField(
+        'Payment status',
+        kind: FieldKind.dropdown,
+        options: ['Draft', 'Sent', 'Paid', 'Pending'],
+      ),
+    ],
+    records: ['Draft quotations', 'Invoices', 'Paid & outstanding bills'],
+    filterOptions: ['All', 'Draft', 'Sent', 'Paid', 'Pending'],
+    secondaryAction: 'Generate TXT quote',
+    previewRecords: [
+      {
+        'title': 'INV-1042 · Mehta Developers',
+        'subtitle': 'Invoice · Ground Floor Slab Casting',
+        'amount': '₹3,45,000',
+        'status': 'Sent',
+      },
+      {
+        'title': 'QTN-218 · Greenfield Villa',
+        'subtitle': 'Quotation · Compound Wall & Plaster',
+        'amount': '₹1,28,000',
+        'status': 'Draft',
+      },
+    ],
+  ),
+  FeatureModule(
+    title: 'Daily Site Report',
+    subtitle: 'DPR & progress',
+    icon: Icons.assignment_rounded,
+    color: Color(0xFFDB7050),
+    intro: 'Document work completed, labour, materials and site updates.',
+    primaryAction: 'Create daily report',
+    fields: [
+      'Site',
+      'Work completed',
+      'Labour count',
+      'Materials used',
+      'Notes',
+    ],
+    fieldSpecs: [
+      ModuleField('Site', hint: 'e.g. Riverside Residency'),
+      ModuleField('Date', kind: FieldKind.date),
+      ModuleField(
+        'Work completed',
+        kind: FieldKind.multiline,
+        hint: 'Describe tasks finished today',
+      ),
+      ModuleField('Labour count', kind: FieldKind.number),
+      ModuleField('Materials used', hint: 'e.g. 28 bags cement, 600 bricks'),
+      ModuleField(
+        'Weather',
+        kind: FieldKind.dropdown,
+        options: ['Clear', 'Cloudy', 'Rainy', 'Windy'],
+      ),
+      ModuleField('Notes', kind: FieldKind.multiline, required: false),
+    ],
+    records: ['Today’s progress', 'Recent reports', 'Site photo records'],
+    previewRecords: [
+      {
+        'title': 'Riverside Residency — DPR',
+        'subtitle': 'First floor shuttering & beam binding · 24 workers',
+        'status': 'Submitted',
+      },
+      {
+        'title': 'Greenfield Villa — DPR',
+        'subtitle': 'Foundation PCC completed · 14 workers',
+        'status': 'Submitted',
+      },
+    ],
+  ),
+  FeatureModule(
+    title: 'Rental Returns',
+    subtitle: 'Returns & damage',
+    icon: Icons.assignment_return_rounded,
+    color: Color(0xFFD58D2D),
+    intro:
+        'Track return dates, missing or damaged items and additional charges.',
+    primaryAction: 'Record return',
+    fields: [
+      'Rental item',
+      'Returned quantity',
+      'Damaged quantity',
+      'Charges',
+      'Return status',
+    ],
+    fieldSpecs: [
+      ModuleField('Rental item', hint: 'e.g. Centering Plates'),
+      ModuleField('Returned quantity', kind: FieldKind.number),
+      ModuleField('Damaged quantity', kind: FieldKind.number),
+      ModuleField('Missing quantity', kind: FieldKind.number, required: false),
+      ModuleField('Charges', kind: FieldKind.number, hint: '₹ penalty/repair'),
+      ModuleField('Date', kind: FieldKind.date),
+      ModuleField(
+        'Return status',
+        kind: FieldKind.dropdown,
+        options: ['Returned', 'Partial', 'Damaged', 'Pending'],
+      ),
+    ],
+    records: ['Due for return', 'Damaged & missing items', 'Return history'],
+    filterOptions: ['All', 'Pending', 'Partial', 'Damaged', 'Returned'],
+    previewRecords: [
+      {
+        'title': 'Scaffolding Frames',
+        'subtitle': '24 pcs due · 2 bent frames noted',
+        'amount': '₹1,200',
+        'status': 'Damaged',
+      },
+      {
+        'title': 'Teka (Props)',
+        'subtitle': '40 pcs returned in good condition',
+        'amount': '₹0',
+        'status': 'Returned',
+      },
+    ],
+  ),
+];

@@ -1,30 +1,253 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:nirman365/main.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:nirman365/app.dart';
+import 'package:nirman365/models/dashboard_data.dart';
+import 'package:nirman365/models/feature_module.dart';
+import 'package:nirman365/providers/app_provider.dart';
+import 'package:nirman365/screens/module_screen.dart';
+import 'package:nirman365/services/api_client.dart';
+import 'package:nirman365/services/material_estimator.dart';
+import 'package:provider/provider.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  test('all requested construction modules are registered', () {
+    expect(featureModules, hasLength(15));
+    expect(featureModules.map((module) => module.title).toSet(), hasLength(15));
+    for (final module in featureModules) {
+      expect(module.fieldSpecs, isNotEmpty);
+    }
+  });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  test('monthly analytics parses API values and handles no attendance', () {
+    final month = MonthlyAnalytics.fromJson({
+      'month': '2026-03',
+      'expenses': '1200.50',
+      'purchases': 300,
+      'present': '3',
+      'attendanceTotal': 4,
+    });
+    final emptyMonth = MonthlyAnalytics.fromJson({'month': '2026-04'});
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+    expect(month.expenses, 1200.5);
+    expect(month.monthLabel, 'Mar');
+    expect(month.attendanceRate, 0.75);
+    expect(emptyMonth.attendanceRate, isNull);
+  });
+
+  test('material estimator calculates concrete and brickwork quantities', () {
+    final slab = MaterialEstimator.calculate(
+      type: StructureType.slab,
+      lengthMeters: 10,
+      widthMeters: 6,
+      heightMeters: 0.15,
+    );
+    expect(slab.volumeCubicMeters, closeTo(9.0, 0.01));
+    expect(slab.cementBags, greaterThan(0));
+    expect(slab.sandCubicFeet, greaterThan(0));
+    expect(slab.aggregateCubicFeet, greaterThan(0));
+    expect(slab.steelKg, greaterThan(0));
+
+    final wall = MaterialEstimator.calculate(
+      type: StructureType.brickWall9,
+      lengthMeters: 10,
+      widthMeters: 0.23,
+      heightMeters: 3.0,
+    );
+    expect(wall.bricks, greaterThan(3000));
+    expect(wall.cementBags, greaterThan(0));
+  });
+
+  test('dashboard data parses alert lists and site progress', () {
+    final site = Site.fromJson({
+      'id': 42,
+      'name': 'Tower A',
+      'location': 'Surat',
+      'progress': 65,
+      'budget': '₹15,00,000',
+    });
+    expect(site.progress, closeTo(0.65, 0.001));
+    expect(site.budget, '₹15,00,000');
+
+    final data = DashboardData.fromJson({
+      'stats': {'activeSites': 2, 'workers': 40},
+      'upcomingReturns': [
+        {'title': 'Plates', 'subtitle': '120 pcs'},
+      ],
+      'lowStockAlerts': [
+        {'title': 'Steel', 'subtitle': '18 kg'},
+      ],
+    });
+    expect(data.activeSites, 2);
+    expect(data.upcomingReturns, hasLength(1));
+    expect(data.lowStockAlerts, hasLength(1));
+  });
+
+  testWidgets('startup offers the BuildPro get-started flow', (tester) async {
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => AppProvider(ApiClient(), restoreSession: false),
+        child: const BuildProApp(),
+      ),
+    );
+
+    expect(find.text('BuildPro'), findsOneWidget);
+    expect(find.text('Get started'), findsOneWidget);
+    expect(find.text('Explore the preview'), findsOneWidget);
+  });
+
+  testWidgets('preview opens the service dashboard', (tester) async {
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => AppProvider(ApiClient(), restoreSession: false),
+        child: const BuildProApp(),
+      ),
+    );
+    await tester.tap(find.text('Explore the preview'));
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(
+      find.text('Preview mode · Sample figures are not synced data.'),
+      findsOneWidget,
+    );
+    await tester.dragUntilVisible(
+      find.text('Services'),
+      find.byType(Scrollable).first,
+      const Offset(0, -350),
+    );
+    await tester.pump();
+    expect(find.text('Services'), findsOneWidget);
+    expect(find.text('Attendance'), findsWidgets);
+  });
+
+  testWidgets('suggestions module renders interactive estimator', (
+    tester,
+  ) async {
+    final app = AppProvider(ApiClient(), restoreSession: false)..openPreview();
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: app,
+        child: MaterialApp(home: ModuleScreen(module: featureModules[6])),
+      ),
+    );
+
+    expect(find.text('Interactive Quantity Estimator'), findsOneWidget);
+    expect(find.text('Cement (50kg)'), findsOneWidget);
+    expect(find.text('Sand'), findsOneWidget);
+  });
+
+  testWidgets('register returns to login tab and wrong password shows error', (
+    tester,
+  ) async {
+    final mockClient = MockClient((request) async {
+      final body = request.body.isEmpty
+          ? <String, dynamic>{}
+          : jsonDecode(request.body) as Map<String, dynamic>;
+      if (request.url.path == '/api/auth/register') {
+        return http.Response(
+          jsonEncode({
+            'token': 'unused',
+            'user': {'id': 1, 'name': body['name'], 'mobile': body['mobile']},
+          }),
+          201,
+        );
+      }
+      if (request.url.path == '/api/auth/login') {
+        if (body['mobile'] == '9876543210' &&
+            body['password'] == 'Password123') {
+          return http.Response(
+            jsonEncode({
+              'token': 'valid-jwt-token',
+              'user': {
+                'id': 1,
+                'name': 'Mayur Contractor',
+                'mobile': '9876543210',
+              },
+            }),
+            200,
+          );
+        }
+        return http.Response(
+          jsonEncode({'message': 'Incorrect mobile number or password.'}),
+          401,
+        );
+      }
+      if (request.url.path == '/api/dashboard') {
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'stats': {
+                'activeSites': 1,
+                'workers': 10,
+                'attendance': '90%',
+                'expenses': '₹10,000',
+                'rentals': 2,
+                'pendingPayments': '₹0',
+              },
+              'sites': [],
+              'transactions': [],
+              'activities': [],
+              'pendingItems': [],
+            },
+          }),
+          200,
+        );
+      }
+      return http.Response('{}', 404);
+    });
+
+    final api = ApiClient(client: mockClient);
+    final app = AppProvider(api, restoreSession: false);
+    // Avoid touching platform secure storage channel inside widget test by checking auth state transitions directly.
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: app,
+        child: const BuildProApp(),
+      ),
+    );
+
+    await tester.tap(find.text('Get started'));
+    await tester.pumpAndSettle();
+
+    // Switch to Register tab and create account.
+    await tester.tap(find.text('Register'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Full name'),
+      'Mayur Contractor',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Mobile number'),
+      '9876543210',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Password'),
+      'Password123',
+    );
+    await tester.tap(find.text('Create account'));
+    await tester.pumpAndSettle();
+
+    // Must redirect back to Login tab with success banner and NOT authenticate yet.
+    expect(app.isAuthenticated, isFalse);
+    expect(find.text('Sign in'), findsOneWidget);
+    expect(
+      find.text(
+        'Registration successful! Please login with your mobile number and password.',
+      ),
+      findsOneWidget,
+    );
+
+    // Wrong password shows red error message and stays on login.
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Password'),
+      'WrongPass',
+    );
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    expect(app.isAuthenticated, isFalse);
+    expect(find.text('Incorrect mobile number or password.'), findsOneWidget);
   });
 }

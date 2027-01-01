@@ -183,7 +183,7 @@ const featureModules = <FeatureModule>[
     color: Color(0xFFFF922B),
     intro: 'Track rented plates, teka, aadi, lafara and other equipment.',
     primaryAction: 'Add rental',
-    fields: ['Equipment', 'Quantity', 'Supplier', 'Return date', 'Daily rate'],
+    fields: ['Equipment', 'Quantity', 'Supplier', 'Starting date', 'Daily rate'],
     fieldSpecs: [
       ModuleField(
         'Equipment',
@@ -203,15 +203,15 @@ const featureModules = <FeatureModule>[
       ModuleField('Supplier', hint: 'e.g. Patel Shuttering House'),
       ModuleField('Site', required: false, hint: 'e.g. Riverside Residency'),
       ModuleField('Daily rate', kind: FieldKind.number, hint: '₹ per day'),
-      ModuleField('Return date', kind: FieldKind.date),
+      ModuleField('Starting date', kind: FieldKind.date),
       ModuleField(
         'Status',
         kind: FieldKind.dropdown,
-        options: ['Active', 'Due Soon', 'Returned'],
+        options: ['Active', 'Returned'],
       ),
     ],
-    records: ['Active rentals', 'Upcoming returns', 'Rental history'],
-    filterOptions: ['All', 'Active', 'Due Soon', 'Returned'],
+    records: ['Equipment-wise rent', 'Active rentals', 'Returned receipts'],
+    filterOptions: ['All', 'Active', 'Returned'],
     previewRecords: [
       {
         'title': 'Centering Plates (120 pcs)',

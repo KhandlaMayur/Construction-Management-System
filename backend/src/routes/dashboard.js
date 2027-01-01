@@ -47,9 +47,8 @@ router.get('/', async (req, res, next) => {
     );
     const [[rentalRow]] = await pool.execute(
       `SELECT COUNT(*) AS total
-       FROM module_records
-       WHERE user_id = ? AND module_slug = 'rent'
-         AND COALESCE(status, 'active') <> 'returned'`,
+       FROM rentals
+       WHERE user_id = ? AND status <> 'returned'`,
       [userId],
     );
     const [[paymentRow]] = await pool.execute(
@@ -75,11 +74,12 @@ router.get('/', async (req, res, next) => {
       [userId],
     );
     const [returnRows] = await pool.execute(
-      `SELECT title, status, JSON_UNQUOTE(JSON_EXTRACT(payload, '$."Return date"')) AS return_date,
-              JSON_UNQUOTE(JSON_EXTRACT(payload, '$."Quantity"')) AS quantity
-       FROM module_records
-       WHERE user_id = ? AND module_slug = 'rent'
-         AND COALESCE(status, 'active') <> 'returned'
+      `SELECT equipment_name AS title,
+              status,
+              DATE_FORMAT(start_date, '%Y-%m-%d') AS start_date,
+              quantity
+       FROM rentals
+       WHERE user_id = ? AND status <> 'returned'
        ORDER BY created_at DESC
        LIMIT 4`,
       [userId],
@@ -144,7 +144,7 @@ router.get('/', async (req, res, next) => {
         })),
         upcomingReturns: returnRows.map((row) => ({
           title: row.title,
-          subtitle: `${row.quantity ? `${row.quantity} pcs · ` : ''}${row.return_date || row.status || 'Active'}`,
+          subtitle: `${row.quantity ? `${row.quantity} pcs · ` : ''}Started ${row.start_date || row.status || 'Active'}`,
         })),
         lowStockAlerts: lowStockRows.map((row) => ({
           title: row.title,

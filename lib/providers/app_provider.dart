@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../models/dashboard_data.dart';
+import '../models/rental_models.dart';
 import '../services/api_client.dart';
 
 class AppProvider extends ChangeNotifier {
@@ -325,6 +326,187 @@ class AppProvider extends ChangeNotifier {
     _error = null;
     try {
       await api.delete('/api/modules/$slug/$id');
+      return true;
+    } on ApiException catch (error) {
+      _error = error.message;
+    }
+    notifyListeners();
+    return false;
+  }
+
+  Future<RentalsDashboardData?> loadRentals() async {
+    _error = null;
+    try {
+      final response = await api.get('/api/rentals');
+      final data = (response['data'] as Map<String, dynamic>?) ?? response;
+      return RentalsDashboardData.fromJson(data);
+    } on ApiException catch (error) {
+      _error = error.message;
+    } catch (error) {
+      _error = 'Could not load rentals: $error';
+    }
+    notifyListeners();
+    return null;
+  }
+
+  Future<List<EquipmentRate>?> saveEquipmentRates(
+    List<EquipmentRate> rates,
+  ) async {
+    _error = null;
+    try {
+      final response = await api.put(
+        '/api/rentals/rates',
+        body: {'rates': rates.map((r) => r.toJson()).toList()},
+      );
+      final data = (response['data'] as Map<String, dynamic>?) ?? response;
+      final list = data['rates'] as List<dynamic>? ?? [];
+      return list
+          .whereType<Map<String, dynamic>>()
+          .map(EquipmentRate.fromJson)
+          .toList();
+    } on ApiException catch (error) {
+      _error = error.message;
+    } catch (error) {
+      _error = 'Could not save equipment rates: $error';
+    }
+    notifyListeners();
+    return null;
+  }
+
+  Future<bool> deleteEquipmentRate(int id) async {
+    _error = null;
+    try {
+      await api.delete('/api/rentals/rates/$id');
+      return true;
+    } on ApiException catch (error) {
+      _error = error.message;
+    }
+    notifyListeners();
+    return false;
+  }
+
+  Future<Map<String, dynamic>?> createRental(Map<String, dynamic> body) async {
+    _error = null;
+    try {
+      final response = await api.post('/api/rentals', body: body);
+      return (response['data'] as Map<String, dynamic>?) ?? response;
+    } on ApiException catch (error) {
+      _error = error.message;
+    } catch (error) {
+      _error = 'Could not save rental: $error';
+    }
+    notifyListeners();
+    return null;
+  }
+
+  Future<Map<String, dynamic>?> createRentalsBatch(
+    Map<String, dynamic> body,
+  ) async {
+    _error = null;
+    try {
+      final response = await api.post('/api/rentals/batch', body: body);
+      return (response['data'] as Map<String, dynamic>?) ?? response;
+    } on ApiException catch (error) {
+      _error = error.message;
+    } catch (error) {
+      _error = 'Could not save rentals: $error';
+    }
+    notifyListeners();
+    return null;
+  }
+
+  Future<Map<String, dynamic>?> updateRental(
+    int id,
+    Map<String, dynamic> body,
+  ) async {
+    _error = null;
+    try {
+      final response = await api.put('/api/rentals/$id', body: body);
+      return (response['data'] as Map<String, dynamic>?) ?? response;
+    } on ApiException catch (error) {
+      _error = error.message;
+    } catch (error) {
+      _error = 'Could not update rental: $error';
+    }
+    notifyListeners();
+    return null;
+  }
+
+  Future<Map<String, dynamic>?> returnRental(
+    int id, {
+    String? returnDate,
+    String? notes,
+  }) async {
+    _error = null;
+    try {
+      final response = await api.post(
+        '/api/rentals/$id/return',
+        body: {
+          if (returnDate != null && returnDate.isNotEmpty)
+            'returnDate': returnDate,
+          if (notes != null) 'notes': notes,
+        },
+      );
+      return (response['data'] as Map<String, dynamic>?) ?? response;
+    } on ApiException catch (error) {
+      _error = error.message;
+    } catch (error) {
+      _error = 'Could not return rental: $error';
+    }
+    notifyListeners();
+    return null;
+  }
+
+  Future<Map<String, dynamic>?> returnRentalsBatch(
+    List<int> ids, {
+    String? returnDate,
+    String? notes,
+  }) async {
+    _error = null;
+    try {
+      final response = await api.post(
+        '/api/rentals/return-batch',
+        body: {
+          'ids': ids,
+          if (returnDate != null && returnDate.isNotEmpty)
+            'returnDate': returnDate,
+          if (notes != null) 'notes': notes,
+        },
+      );
+      return (response['data'] as Map<String, dynamic>?) ?? response;
+    } on ApiException catch (error) {
+      _error = error.message;
+    } catch (error) {
+      _error = 'Could not return selected rentals: $error';
+    }
+    notifyListeners();
+    return null;
+  }
+
+  Future<RentalReceipt?> loadRentalReceipt(String receiptNo) async {
+    _error = null;
+    try {
+      final response = await api.get(
+        '/api/rentals/receipts/${Uri.encodeComponent(receiptNo)}',
+      );
+      final data = (response['data'] as Map<String, dynamic>?) ?? response;
+      final receiptJson = data['receipt'];
+      if (receiptJson is Map<String, dynamic>) {
+        return RentalReceipt.fromJson(receiptJson);
+      }
+    } on ApiException catch (error) {
+      _error = error.message;
+    } catch (error) {
+      _error = 'Could not load receipt: $error';
+    }
+    notifyListeners();
+    return null;
+  }
+
+  Future<bool> deleteRental(int id) async {
+    _error = null;
+    try {
+      await api.delete('/api/rentals/$id');
       return true;
     } on ApiException catch (error) {
       _error = error.message;

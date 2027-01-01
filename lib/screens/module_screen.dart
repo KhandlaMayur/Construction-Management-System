@@ -6,6 +6,7 @@ import '../providers/app_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/buildpro_widgets.dart';
 import '../widgets/module_special_panels.dart';
+import 'rent_screen.dart';
 
 class ModuleScreen extends StatefulWidget {
   const ModuleScreen({super.key, required this.module});
@@ -29,6 +30,7 @@ class _ModuleScreenState extends State<ModuleScreen> {
   }
 
   Future<void> _load() async {
+    if (widget.module.slug == 'rent') return;
     final app = context.read<AppProvider>();
     if (!app.isAuthenticated) return;
     setState(() => _loading = true);
@@ -529,6 +531,9 @@ class _ModuleScreenState extends State<ModuleScreen> {
   @override
   Widget build(BuildContext context) {
     final module = widget.module;
+    if (module.slug == 'rent') {
+      return RentScreen(module: module);
+    }
     final app = context.watch<AppProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final allRecords = _rawRecords(app);

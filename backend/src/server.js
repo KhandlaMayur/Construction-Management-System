@@ -7,6 +7,7 @@ const pool = require('./db');
 const authRoutes = require('./routes/auth');
 const dashboardRoutes = require('./routes/dashboard');
 const analyticsRoutes = require('./routes/analytics');
+const rentalsRoutes = require('./routes/rentals');
 const { router: moduleRoutes } = require('./routes/modules');
 
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
@@ -44,6 +45,7 @@ app.get('/api/health', async (_req, res, next) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/analytics', analyticsRoutes);
+app.use('/api/rentals', rentalsRoutes);
 app.use('/api/modules', moduleRoutes);
 
 app.use((_req, res) => res.status(404).json({ message: 'Route not found.' }));

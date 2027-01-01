@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:nirman365/app.dart';
 import 'package:nirman365/models/dashboard_data.dart';
 import 'package:nirman365/models/feature_module.dart';
+import 'package:nirman365/models/rental_models.dart';
 import 'package:nirman365/providers/app_provider.dart';
 import 'package:nirman365/screens/module_screen.dart';
 import 'package:nirman365/services/api_client.dart';
@@ -121,6 +122,120 @@ void main() {
     await tester.pump();
     expect(find.text('Services'), findsOneWidget);
     expect(find.text('Attendance'), findsWidgets);
+  });
+
+  test('rental calculations compute days, rent, and receipt text accurately', () {
+    expect(calculateRentalDays('2027-01-01', '2027-01-03'), 2);
+    expect(calculateRentalDays('2027-01-01', '2027-01-01'), 1);
+    expect(
+      calculateRentalDays('2027-01-05', '2027-01-01', allowFutureZero: true),
+      0,
+    );
+    expect(calculateRentalDays('2027-01-05', '2027-01-01'), -1);
+    expect(formatRupees(100), '₹100');
+    expect(formatRupees(150000), '₹1,50,000');
+
+    const receipt = RentalReceipt(
+      receiptNo: 'BP-RENT-00001',
+      issuedDate: '2027-01-03',
+      equipmentName: 'Centering Plates',
+      quantity: 1,
+      supplier: 'Patel Shuttering',
+      site: 'Riverside',
+      dailyRate: 50,
+      startDate: '2027-01-01',
+      returnDate: '2027-01-03',
+      totalDays: 2,
+      totalRent: 100,
+    );
+    final text = receipt.toFormattedText(contractorName: 'Mayur');
+    expect(text, contains('BP-RENT-00001'));
+    expect(text, contains('Centering Plates'));
+    expect(text, contains('2027-01-01'));
+    expect(text, contains('2027-01-03'));
+    expect(text, contains('₹100'));
+
+    const multiReceipt = RentalReceipt(
+      receiptNo: 'BP-RENT-00010',
+      issuedDate: '2027-01-03',
+      equipmentName: '2 Equipment Items',
+      quantity: 5,
+      supplier: 'Patel Shuttering',
+      site: 'Riverside',
+      dailyRate: 0,
+      startDate: '2027-01-01',
+      returnDate: '2027-01-03',
+      totalDays: 2,
+      totalRent: 220,
+      items: [
+        RentalReceiptItem(
+          equipmentName: 'Centering Plates',
+          quantity: 1,
+          dailyRate: 50,
+          totalDays: 2,
+          totalRent: 100,
+        ),
+        RentalReceiptItem(
+          equipmentName: 'Teka (Props)',
+          quantity: 4,
+          dailyRate: 15,
+          totalDays: 2,
+          totalRent: 120,
+        ),
+      ],
+    );
+    final multiText = multiReceipt.toFormattedText(contractorName: 'Mayur');
+    expect(multiText, contains('ITEMS (2):'));
+    expect(multiText, contains('Centering Plates'));
+    expect(multiText, contains('Teka (Props)'));
+    expect(multiText, contains('₹220'));
+  });
+
+  testWidgets('rent module renders equipment-wise sections and grand total', (
+    tester,
+  ) async {
+    final app = AppProvider(ApiClient(), restoreSession: false)..openPreview();
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: app,
+        child: MaterialApp(home: ModuleScreen(module: featureModules[2])),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Add rental'), findsOneWidget);
+    expect(find.text('Rates'), findsOneWidget);
+    await tester.dragUntilVisible(
+      find.text('Centering Plates'),
+      find.byType(Scrollable).first,
+      const Offset(0, -300),
+    );
+    expect(find.text('Centering Plates'), findsWidgets);
+    expect(find.text('₹100'), findsWidgets);
+    await tester.dragUntilVisible(
+      find.text('Teka (Props)'),
+      find.byType(Scrollable).first,
+      const Offset(0, -300),
+    );
+    expect(find.text('Teka (Props)'), findsWidgets);
+    await tester.dragUntilVisible(
+      find.text('Whole Equipment Rent Summary'),
+      find.byType(Scrollable).first,
+      const Offset(0, -350),
+    );
+    expect(find.text('Whole Equipment Rent Summary'), findsOneWidget);
+    expect(find.text('₹270'), findsOneWidget);
+
+    // Switch back up to toggle By Person view
+    await tester.dragUntilVisible(
+      find.text('By Person'),
+      find.byType(Scrollable).first,
+      const Offset(0, 350),
+    );
+    await tester.tap(find.text('By Person'));
+    await tester.pumpAndSettle();
+    expect(find.text('Person-wise rent (Sample)'), findsOneWidget);
+    expect(find.text('Patel Shuttering House'), findsOneWidget);
   });
 
   testWidgets('suggestions module renders interactive estimator', (
